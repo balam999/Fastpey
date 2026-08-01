@@ -213,23 +213,6 @@
             cursor: pointer;
         }
 
-        /* Refer Warning Box Inside Notice Modal */
-        .notice-card {
-            background: var(--light-blue);
-            border: 2px dashed var(--primary-blue);
-            border-radius: 10px;
-            padding: 15px;
-            margin: 15px 0;
-            text-align: left;
-        }
-        .notice-info-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 14px;
-            color: var(--text-dark);
-        }
-
         /* Ad Frame */
         .ad-overlay {
             display: none;
@@ -283,15 +266,6 @@
             font-size: 13px;
             border: 1px dashed var(--primary-blue);
         }
-        .refer-badge {
-            background: #0056b3;
-            color: #fff;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 13px;
-            display: inline-block;
-            margin-bottom: 10px;
-        }
     </style>
 </head>
 <body>
@@ -339,8 +313,7 @@
         <div id="refer-tab" class="tab-content">
             <div class="card">
                 <h3><i class="fa-solid fa-users"></i> রেফার করে আয়</h3>
-                <p style="font-size: 13px; color: #555; margin-top: 5px; margin-bottom: 10px;">প্রতি সফল রেফারে পাবেন <b>৳৫.০০</b></p>
-                <div class="refer-badge">মোট রেফার: <span id="refCount">0</span> / ৫</div>
+                <p style="font-size: 13px; color: #555; margin-top: 5px;">আপনার রেফার লিংক বন্ধুদের শেয়ার করুন</p>
                 <div class="ref-code-box" id="refLinkTxt">লোড হচ্ছে...</div>
                 <button class="btn" onclick="copyRefLink()">লিংক কপি করুন</button>
             </div>
@@ -350,7 +323,7 @@
         <div id="withdraw-tab" class="tab-content">
             <div class="card">
                 <h3><i class="fa-solid fa-wallet"></i> টাকা উত্তোলন</h3>
-                <p style="font-size: 13px; color: #555; margin: 10px 0;">মিনিমাম উইথড্র: ৳<span id="minWithdrawTxt">0</span> (কমপক্ষে ৫টি রেফার আবশ্যক)</p>
+                <p style="font-size: 13px; color: #555; margin: 10px 0;">মিনিমাম উইথড্র: ৳<span id="minWithdrawTxt">0</span></p>
                 
                 <select id="paymentMethod" class="input-field">
                     <option value="bkash">বিকাশ (bKash)</option>
@@ -401,33 +374,6 @@
         </div>
     </div>
 
-    <!-- Popup 3: Refer Requirement Notice Modal -->
-    <div class="modal" id="referNoticeModal">
-        <div class="modal-content">
-            <span class="modal-close" onclick="closeReferNoticeModal()">&times;</span>
-            <div style="font-size: 40px; color: #d9534f; margin-bottom: 5px;"><i class="fa-solid fa-circle-exclamation"></i></div>
-            <h3 style="color: var(--primary-blue);">উইথড্র অপশন লক করা আছে</h3>
-            <p style="font-size: 13px; color: #555; margin-top: 5px;">টাকা তুলতে অন্তত ৫টি রেফার সম্পন্ন করতে হবে।</p>
-            
-            <div class="notice-card">
-                <div class="notice-info-row">
-                    <span>আপনার বর্তমান রেফার:</span>
-                    <strong id="modalDoneRef">0 টি</strong>
-                </div>
-                <div class="notice-info-row">
-                    <span>প্রয়োজনীয় রেফার:</span>
-                    <strong>5 টি</strong>
-                </div>
-                <div class="notice-info-row" style="color: #d9534f; border-top: 1px dashed var(--border-blue); padding-top: 5px; margin-bottom: 0;">
-                    <span>এখনও বাকি আছে:</span>
-                    <strong id="modalLeftRef">5 টি</strong>
-                </div>
-            </div>
-
-            <button class="btn" onclick="goToReferTab()">এখনই রেফার করুন</button>
-        </div>
-    </div>
-
     <!-- Ad Overlay -->
     <div class="ad-overlay" id="adOverlay">
         <div class="ad-header">
@@ -439,7 +385,7 @@
 
     <script>
         // --- YOUR FIREBASE CONFIGURATION ---
-         firebaseConfig = {
+        const firebaseConfig = {
   apiKey: "AIzaSyCNTtvQJRleVCg1N2sP3vUt-B42-_ktAxg",
   authDomain: "referral-earning-1a642.firebaseapp.com",
   databaseURL: "https://referral-earning-1a642-default-rtdb.firebaseio.com",
@@ -450,25 +396,21 @@
   measurementId: "G-0S0T3HS9CB"
 };
         firebase.initializeApp(firebaseConfig);
-         db = firebase.database();
+        const db = firebase.database();
 
         // Detect Telegram User ID properly
         let telegramUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe ? window.Telegram.WebApp.initDataUnsafe.user : null;
         let chat_id = telegramUser ? telegramUser.id : (localStorage.getItem('fastpey_uid') || 'user_' + Math.floor(Math.random()*899999 + 100000));
         localStorage.setItem('fastpey_uid', chat_id);
 
-        // Check if user came from a start/referral parameter
-         urlParams = new URLSearchParams(window.location.search);
-        let referrer_id = urlParams.get('start') || urlParams.get('tgWebAppStartParam');
-
         let config = {
             tgLink: "https://t.me/Fastpey",
             adLink: "https://www.effectivecpmnetwork.com/tzmzwvfe24?key=8d1e3c031ed295e108e77bc21ece3420",
             redeemCode: "FAST10", redeemReward: 5, mathReward: 0.01, adReward: 0.02,
-            taskLimit: 5, adTimerSec: 30, autoAdIntervalMin: 1, minWithdraw: 50, referBonus: 5
+            taskLimit: 5, adTimerSec: 30, autoAdIntervalMin: 1, minWithdraw: 50
         };
 
-        let userState = { balance: 0.00, tasksDoneToday: 0, redeemClaimed: false, referral_count: 0 };
+        let userState = { balance: 0.00, tasksDoneToday: 0, redeemClaimed: false };
         let currentAnswer = 0;
         let adCountdownTimer = null;
         let autoAdTimer = null;
@@ -489,17 +431,13 @@
                     userState = snap.val();
                     updateUI();
                 } else {
-                    // Create New User & Process Referral Reward if invited
                     db.ref('users/' + chat_id).set(userState);
-                    if (referrer_id && referrer_id !== String(chat_id)) {
-                        processReferralReward(referrer_id);
-                    }
                 }
             });
 
             // Realtime Withdraw History Sync for Current User
             db.ref('withdrawals').orderByChild('userId').equalTo(chat_id).on('value', (snap) => {
-                 historyList = document.getElementById('withdrawHistoryList');
+                const historyList = document.getElementById('withdrawHistoryList');
                 historyList.innerHTML = '';
 
                 if (snap.exists()) {
@@ -524,9 +462,7 @@
                         historyList.innerHTML += `
                             <div class="history-item">
                                 <div>
-   
-
-   <strong>৳${item.amount}</strong> (${item.method.toUpperCase()})<br>
+                                    <strong>৳${item.amount}</strong> (${item.method.toUpperCase()})<br>
                                     <small style="color:#666">${item.account}</small>
                                 </div>
                                 <span class="badge ${badgeClass}">${statusText}</span>
@@ -550,28 +486,12 @@
             document.getElementById('tgModal').style.display = 'flex';
             
             // Format Referral Message according to user code
-            let referLink = "https://t.me/Fastpey1_bot?start=" + chat_id;
-            let message = "আপনার রেফারেল লিংক:\n" + referLink + "\n\nএই লিংক ব্যবহার করে আপনার বন্ধুদের আমন্ত্রণ জানান এবং প্রতি রেফারে ৳৫ উপার্জন করুন।";
+            let referLink = "https://t.me/Fastpey_bot?start=" + chat_id;
+            let message = "আপনার রেফারেল লিংক:\n" + referLink + "\n\nএই লিংক ব্যবহার করে আপনার বন্ধুদের আমন্ত্রণ জানান এবং উপার্জন করুন।";
             document.getElementById('refLinkTxt').innerText = message;
 
             generateMath();
             setupAutoAdTimer();
-        }
-
-        // Process ৳5 Reward to Referrer
-        function processReferralReward(refId) {
-            db.ref('users/' + refId).once('value', (snap) => {
-                if (snap.exists()) {
-                    let refData = snap.val();
-                    let currentBal = parseFloat(refData.balance || 0);
-                    let currentCount = parseInt(refData.referral_count || 0);
-                    
-                    db.ref('users/' + refId).update({
-                        balance: currentBal + parseFloat(config.referBonus || 5),
-                        referral_count: currentCount + 1
-                    });
-                }
-            });
         }
 
         function saveUserData() {
@@ -583,8 +503,7 @@
             document.getElementById('minWithdrawTxt').innerText = config.minWithdraw;
             document.getElementById('adRewardTxt').innerText = config.adReward || 0.02;
             document.getElementById('taskTotal').innerText = config.taskLimit;
-            document.getElementById('refCount').innerText = userState.referral_count || 0;
-
+            
             let left = config.taskLimit - userState.tasksDoneToday;
             document.getElementById('taskLeft').innerText = left > 0 ? left : 0;
 
@@ -645,14 +564,6 @@
         }
 
         function closeRedeemModal() { document.getElementById('redeemModal').style.display = 'none'; }
-        
-        function closeReferNoticeModal() { document.getElementById('referNoticeModal').style.display = 'none'; }
-
-        function goToReferTab() {
-            closeReferNoticeModal();
-            const navItems = document.querySelectorAll('.nav-item');
-            switchTab('refer-tab', navItems[2]);
-        }
 
         function applyRedeem() {
             const input = document.getElementById('redeemInput').value.trim();
@@ -746,8 +657,9 @@
             }
         }
 
+        // Fixed Robust Copy Functionality for WebApps
         function copyRefLink() {
-            let referLink = "https://t.me/Fastpey1_bot?start=" + chat_id;
+            let referLink = "https://t.me/Fastpey_bot?start=" + chat_id;
             
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(referLink).then(() => {
@@ -780,20 +692,10 @@
         function handleWithdraw() {
             const acc = document.getElementById('accountNo').value.trim();
             const amt = parseFloat(document.getElementById('withdrawAmt').value);
-            const refCount = parseInt(userState.referral_count || 0);
 
             if (!acc || !amt) { alert("সব ফিল্ড পূরণ করুন!"); return; }
             if (amt < config.minWithdraw) { alert(`সর্বনিম্ন উইথড্র ৳${config.minWithdraw}`); return; }
             if (amt > userState.balance) { alert("পর্যাপ্ত ব্যালেন্স নেই!"); return; }
-
-            // Strictly check 5 refers condition and show custom notice
-            if (refCount < 5) {
-                const leftRef = 5 - refCount;
-                document.getElementById('modalDoneRef').innerText = refCount + " টি";
-                document.getElementById('modalLeftRef').innerText = leftRef + " টি";
-                document.getElementById('referNoticeModal').style.display = 'flex';
-                return;
-            }
 
             userState.balance -= amt;
             saveUserData();
