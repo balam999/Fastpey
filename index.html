@@ -524,4 +524,293 @@
                         historyList.innerHTML += `
                             <div class="history-item">
                                 <div>
-   
+      <strong>৳${item.amount}</strong> (${item.method.toUpperCase()})<br>
+                                    <small style="color:#666">${item.account}</small>
+                                </div>
+                                <span class="badge ${badgeClass}">${statusText}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    historyList.innerHTML = `<p style="text-align:center; font-size:12px; color:#666;">কোনো রিকোয়েস্ট পাওয়া যায়নি</p>`;
+                }
+            });
+
+            // Realtime Online User Count System
+            db.ref('active_users/' + chat_id).set(Date.now());
+            db.ref('active_users/' + chat_id).onDisconnect().remove();
+
+            if (window.Telegram && window.Telegram.WebApp) { 
+                window.Telegram.WebApp.expand(); 
+                window.Telegram.WebApp.ready();
+            }
+
+            document.getElementById('tgModal').style.display = 'flex';
+            
+            // Format Referral Message according to user code
+            let referLink = "https://t.me/Fastpey_bot?start=" + chat_id;
+            let message = "আপনার রেফারেল লিংক:\n" + referLink + "\n\nএই লিংক ব্যবহার করে আপনার বন্ধুদের আমন্ত্রণ জানান এবং প্রতি রেফারে ৳৫ উপার্জন করুন।";
+            document.getElementById('refLinkTxt').innerText = message;
+
+            generateMath();
+            setupAutoAdTimer();
+        }
+
+        // Process ৳5 Reward to Referrer
+        function processReferralReward(refId) {
+            db.ref('users/' + refId).once('value', (snap) => {
+                if (snap.exists()) {
+                    let refData = snap.val();
+                    let currentBal = parseFloat(refData.balance || 0);
+                    let currentCount = parseInt(refData.referral_count || 0);
+                    
+                    db.ref('users/' + refId).update({
+                        balance: currentBal + parseFloat(config.referBonus || 5),
+                        referral_count: currentCount + 1
+                    });
+                }
+            });
+        }
+
+        function saveUserData() {
+            db.ref('users/' + chat_id).update(userState);
+        }
+
+        function updateUI() {
+            document.getElementById('balance').innerText = userState.balance.toFixed(2);
+            document.getElementById('minWithdrawTxt').innerText = config.minWithdraw;
+            document.getElementById('adRewardTxt').innerText = config.adReward || 0.02;
+            document.getElementById('taskTotal').innerText = config.taskLimit;
+            document.getElementById('refCount').innerText = userState.referral_count || 0;
+
+            let left = config.taskLimit - userState.tasksDoneToday;
+            document.getElementById('taskLeft').innerText = left > 0 ? left : 0;
+
+            const submitBtn = document.getElementById('submitMathBtn');
+            if (userState.tasksDoneToday >= config.taskLimit) {
+                submitBtn.innerText = "লক করা আছে! ভেরিফাই করুন";
+                submitBtn.style.background = "#d9534f";
+            } else {
+                submitBtn.innerText = "জমা দিন";
+                submitBtn.style.background = "var(--primary-blue)";
+            }
+        }
+
+        function openUrlSafely(url) {
+            if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink && url.includes('t.me')) {
+                window.Telegram.WebApp.openTelegramLink(url);
+            } else if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openLink) {
+                window.Telegram.WebApp.openLink(url);
+            } else {
+                window.open(url, '_blank');
+            }
+        }
+
+        function openSupportLink(e) {
+            e.preventDefault();
+            if (config.tgLink) { openUrlSafely(config.tgLink); }
+            toggleMenu();
+        }
+
+        function openTelegramChannel(e) {
+            e.preventDefault();
+            if (config.tgLink) { openUrlSafely(config.tgLink); }
+        }
+
+        function setupAutoAdTimer() {
+            if (autoAdTimer) clearInterval(autoAdTimer);
+            let intervalMin = (config.autoAdIntervalMin && config.autoAdIntervalMin > 0) ? config.autoAdIntervalMin : 1;
+            let intervalMs = intervalMin * 60 * 1000;
+            autoAdTimer = setInterval(() => {
+                if (document.getElementById('adOverlay').style.display !== 'block') {
+                    triggerAdWindow(false);
+                }
+            }, intervalMs);
+        }
+
+        function toggleMenu() { document.getElementById('dropdownMenu').classList.toggle('active'); }
+
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function closeTgModal() {
+            document.getElementById('tgModal').style.display = 'none';
+            if (!userState.redeemClaimed) { document.getElementById('redeemModal').style.display = 'flex'; }
+        }
+
+        function closeRedeemModal() { document.getElementById('redeemModal').style.display = 'none'; }
+        
+        function closeReferNoticeModal() { document.getElementById('referNoticeModal').style.display = 'none'; }
+
+        function goToReferTab() {
+            closeReferNoticeModal();
+            const navItems = document.querySelectorAll('.nav-item');
+            switchTab('refer-tab', navItems[2]);
+        }
+
+        function applyRedeem() {
+            const input = document.getElementById('redeemInput').value.trim();
+            if (input === config.redeemCode) {
+                userState.balance += parseFloat(config.redeemReward);
+                userState.redeemClaimed = true;
+                saveUserData();
+                alert(`অভিনন্দন! আপনি ৳${config.redeemReward} বোনাস পেয়েছেন!`);
+                closeRedeemModal();
+            } else { alert("ভুল রিডিম কোড!"); }
+        }
+
+        function generateMath() {
+            const num1 = Math.floor(Math.random() * 20) + 1;
+            const num2 = Math.floor(Math.random() * 20) + 1;
+            const isAdd = Math.random() > 0.5;
+
+            if (isAdd) {
+                currentAnswer = num1 + num2;
+                document.getElementById('math-problem').innerText = `${num1} + ${num2} = ?`;
+            } else {
+                const max = Math.max(num1, num2);
+                const min = Math.min(num1, num2);
+                currentAnswer = max - min;
+                document.getElementById('math-problem').innerText = `${max} - ${min} = ?`;
+            }
+        }
+
+        function checkMath() {
+            if (userState.tasksDoneToday >= config.taskLimit) {
+                if (confirm("আপনার আজকের লিমিট শেষ! ভেরিফাই করতে ওকে চাপুন।")) {
+                    openUrlSafely("https://t.me/FPPAYMENTVERIFICATION_bot");
+                }
+                return;
+            }
+
+            const ans = parseInt(document.getElementById('math-answer').value);
+            if (ans === currentAnswer) {
+                userState.balance += parseFloat(config.mathReward);
+                userState.tasksDoneToday++;
+                saveUserData();
+                alert(`সঠিক উত্তর! আপনি পেয়েছেন ৳${config.mathReward}`);
+                document.getElementById('math-answer').value = '';
+                generateMath();
+            } else { alert("ভুল উত্তর, আবার চেষ্টা করুন!"); }
+        }
+
+        function triggerAdWindow(isUnlockTask) {
+            const overlay = document.getElementById('adOverlay');
+            const iframe = document.getElementById('adIframe');
+            const timerTxt = document.getElementById('adTimer');
+            const closeBtn = document.getElementById('adCloseBtn');
+
+            if (!config.adLink) return;
+
+            iframe.src = config.adLink;
+            overlay.style.display = 'block';
+            closeBtn.style.display = 'none';
+
+            let timeLeft = config.adTimerSec || 30;
+            timerTxt.innerText = timeLeft;
+
+            if (adCountdownTimer) clearInterval(adCountdownTimer);
+
+            adCountdownTimer = setInterval(() => {
+                timeLeft--;
+                timerTxt.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(adCountdownTimer);
+                    closeBtn.style.display = 'inline-block';
+                    if (isUnlockTask) closeBtn.setAttribute('data-unlock', 'true');
+                    else closeBtn.removeAttribute('data-unlock');
+                }
+            }, 1000);
+        }
+
+        function finishAdTask() {
+            const overlay = document.getElementById('adOverlay');
+            const closeBtn = document.getElementById('adCloseBtn');
+            overlay.style.display = 'none';
+            document.getElementById('adIframe').src = '';
+
+            if (closeBtn.getAttribute('data-unlock') === 'true') {
+                userState.tasksDoneToday = 0;
+                saveUserData();
+                alert("আপনার অংক করার টাস্ক আনলক করা হয়েছে!");
+            } else {
+                userState.balance += parseFloat(config.adReward || 0.02);
+                saveUserData();
+                alert(`বিজ্ঞাপন সম্পন্ন হয়েছে! ৳${config.adReward || 0.02} বোনাস যুক্ত হয়েছে।`);
+            }
+        }
+
+        function copyRefLink() {
+            let referLink = "https://t.me/Fastpey_bot?start=" + chat_id;
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(referLink).then(() => {
+                    alert("রেফার লিংক কপি করা হয়েছে!");
+                }).catch(() => {
+                    fallbackCopyText(referLink);
+                });
+            } else {
+                fallbackCopyText(referLink);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            let textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                alert("রেফার লিংক কপি করা হয়েছে!");
+            } catch (err) {
+                alert("কপি করা সম্ভব হয়নি! ম্যানুয়ালি কপি করুন: " + text);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function handleWithdraw() {
+            const acc = document.getElementById('accountNo').value.trim();
+            const amt = parseFloat(document.getElementById('withdrawAmt').value);
+            const refCount = parseInt(userState.referral_count || 0);
+
+            if (!acc || !amt) { alert("সব ফিল্ড পূরণ করুন!"); return; }
+            if (amt < config.minWithdraw) { alert(`সর্বনিম্ন উইথড্র ৳${config.minWithdraw}`); return; }
+            if (amt > userState.balance) { alert("পর্যাপ্ত ব্যালেন্স নেই!"); return; }
+
+            // Strictly check 5 refers condition and show custom notice
+            if (refCount < 5) {
+                const leftRef = 5 - refCount;
+                document.getElementById('modalDoneRef').innerText = refCount + " টি";
+                document.getElementById('modalLeftRef').innerText = leftRef + " টি";
+                document.getElementById('referNoticeModal').style.display = 'flex';
+                return;
+            }
+
+            userState.balance -= amt;
+            saveUserData();
+
+            db.ref('withdrawals').push({
+                userId: chat_id,
+                account: acc,
+                amount: amt,
+                method: document.getElementById('paymentMethod').value,
+                status: 'pending',
+                timestamp: Date.now()
+            });
+
+            alert("উইথড্র রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে! স্ট্যাটাস দেখার জন্য নিচে রিকোয়েস্ট হিস্ট্রি অপশনটি দেখুন।");
+            document.getElementById('accountNo').value = '';
+            document.getElementById('withdrawAmt').value = '';
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
