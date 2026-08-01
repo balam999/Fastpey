@@ -213,6 +213,23 @@
             cursor: pointer;
         }
 
+        /* Refer Warning Box Inside Notice Modal */
+        .notice-card {
+            background: var(--light-blue);
+            border: 2px dashed var(--primary-blue);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .notice-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-dark);
+        }
+
         /* Ad Frame */
         .ad-overlay {
             display: none;
@@ -253,7 +270,28 @@
         }
 
         .ad-iframe { width: 100%; height: calc(100% - 50px); border: none; }
-        .ref-code-box { background: var(--light-blue); padding: 10px; border-radius: 8px; font-weight: bold; color: var(--primary-blue); margin: 10px 0; word-break: break-all; }
+        .ref-code-box { 
+            background: var(--light-blue); 
+            padding: 12px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            color: var(--primary-blue); 
+            margin: 10px 0; 
+            word-break: break-all; 
+            text-align: left;
+            white-space: pre-line;
+            font-size: 13px;
+            border: 1px dashed var(--primary-blue);
+        }
+        .refer-badge {
+            background: #0056b3;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
     </style>
 </head>
 <body>
@@ -263,7 +301,7 @@
         <h1>Fast Pey</h1>
         <div class="menu-btn" onclick="toggleMenu()"><i class="fa-solid fa-ellipsis-vertical"></i></div>
         <div class="dropdown-menu" id="dropdownMenu">
-            <a href="#" class="dropdown-item" id="supportBtn" target="_blank" onclick="openSupportLink(event)">
+            <a href="#" class="dropdown-item" id="supportBtn" onclick="openSupportLink(event)">
                 <i class="fa-brands fa-telegram"></i> সাপোর্ট গ্রুপ
             </a>
         </div>
@@ -301,8 +339,9 @@
         <div id="refer-tab" class="tab-content">
             <div class="card">
                 <h3><i class="fa-solid fa-users"></i> রেফার করে আয়</h3>
-                <p style="font-size: 13px; color: #555; margin-top: 5px;">আপনার রেফার লিংক বন্ধুদের শেয়ার করুন</p>
-                <div class="ref-code-box" id="refLinkTxt">https://t.me/Fastpey_bot?start=user123</div>
+                <p style="font-size: 13px; color: #555; margin-top: 5px; margin-bottom: 10px;">প্রতি সফল রেফারে পাবেন <b>৳৫.০০</b></p>
+                <div class="refer-badge">মোট রেফার: <span id="refCount">0</span> / ৫</div>
+                <div class="ref-code-box" id="refLinkTxt">লোড হচ্ছে...</div>
                 <button class="btn" onclick="copyRefLink()">লিংক কপি করুন</button>
             </div>
         </div>
@@ -311,7 +350,7 @@
         <div id="withdraw-tab" class="tab-content">
             <div class="card">
                 <h3><i class="fa-solid fa-wallet"></i> টাকা উত্তোলন</h3>
-                <p style="font-size: 13px; color: #555; margin: 10px 0;">মিনিমাম উইথড্র: ৳<span id="minWithdrawTxt">0</span></p>
+                <p style="font-size: 13px; color: #555; margin: 10px 0;">মিনিমাম উইথড্র: ৳<span id="minWithdrawTxt">0</span> (কমপক্ষে ৫টি রেফার আবশ্যক)</p>
                 
                 <select id="paymentMethod" class="input-field">
                     <option value="bkash">বিকাশ (bKash)</option>
@@ -346,7 +385,7 @@
         <div class="modal-content">
             <h2>আমাদের টেলিগ্রাম</h2>
             <p style="margin: 15px 0; font-size: 14px; color: #555;">সবকিছু আপডেট পেতে আমাদের অফিশিয়াল টেলিগ্রাম চ্যানেলে জয়েন করুন!</p>
-            <a id="tgJoinLink" href="#" target="_blank" class="btn" style="text-decoration:none; display:block; margin-bottom:10px;" onclick="openTelegramChannel(event)">জয়েন নাও</a>
+            <a id="tgJoinLink" href="#" class="btn" style="text-decoration:none; display:block; margin-bottom:10px;" onclick="openTelegramChannel(event)">জয়েন নাও</a>
             <button class="btn" style="background:#e6f0fa; color:var(--primary-blue);" onclick="closeTgModal()">স্কিপ করুন</button>
         </div>
     </div>
@@ -362,6 +401,33 @@
         </div>
     </div>
 
+    <!-- Popup 3: Refer Requirement Notice Modal -->
+    <div class="modal" id="referNoticeModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeReferNoticeModal()">&times;</span>
+            <div style="font-size: 40px; color: #d9534f; margin-bottom: 5px;"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <h3 style="color: var(--primary-blue);">উইথড্র অপশন লক করা আছে</h3>
+            <p style="font-size: 13px; color: #555; margin-top: 5px;">টাকা তুলতে অন্তত ৫টি রেফার সম্পন্ন করতে হবে।</p>
+            
+            <div class="notice-card">
+                <div class="notice-info-row">
+                    <span>আপনার বর্তমান রেফার:</span>
+                    <strong id="modalDoneRef">0 টি</strong>
+                </div>
+                <div class="notice-info-row">
+                    <span>প্রয়োজনীয় রেফার:</span>
+                    <strong>5 টি</strong>
+                </div>
+                <div class="notice-info-row" style="color: #d9534f; border-top: 1px dashed var(--border-blue); padding-top: 5px; margin-bottom: 0;">
+                    <span>এখনও বাকি আছে:</span>
+                    <strong id="modalLeftRef">5 টি</strong>
+                </div>
+            </div>
+
+            <button class="btn" onclick="goToReferTab()">এখনই রেফার করুন</button>
+        </div>
+    </div>
+
     <!-- Ad Overlay -->
     <div class="ad-overlay" id="adOverlay">
         <div class="ad-header">
@@ -373,7 +439,7 @@
 
     <script>
         // --- YOUR FIREBASE CONFIGURATION ---
-        const firebaseConfig = {
+         firebaseConfig = {
   apiKey: "AIzaSyCNTtvQJRleVCg1N2sP3vUt-B42-_ktAxg",
   authDomain: "referral-earning-1a642.firebaseapp.com",
   databaseURL: "https://referral-earning-1a642-default-rtdb.firebaseio.com",
@@ -384,19 +450,25 @@
   measurementId: "G-0S0T3HS9CB"
 };
         firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+         db = firebase.database();
 
-        let userId = localStorage.getItem('fastpey_uid') || 'user_' + Math.floor(Math.random()*899999 + 100000);
-        localStorage.setItem('fastpey_uid', userId);
+        // Detect Telegram User ID properly
+        let telegramUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe ? window.Telegram.WebApp.initDataUnsafe.user : null;
+        let chat_id = telegramUser ? telegramUser.id : (localStorage.getItem('fastpey_uid') || 'user_' + Math.floor(Math.random()*899999 + 100000));
+        localStorage.setItem('fastpey_uid', chat_id);
+
+        // Check if user came from a start/referral parameter
+         urlParams = new URLSearchParams(window.location.search);
+        let referrer_id = urlParams.get('start') || urlParams.get('tgWebAppStartParam');
 
         let config = {
             tgLink: "https://t.me/Fastpey",
             adLink: "https://www.effectivecpmnetwork.com/tzmzwvfe24?key=8d1e3c031ed295e108e77bc21ece3420",
             redeemCode: "FAST10", redeemReward: 5, mathReward: 0.01, adReward: 0.02,
-            taskLimit: 5, adTimerSec: 30, autoAdIntervalMin: 2, minWithdraw: 50
+            taskLimit: 5, adTimerSec: 30, autoAdIntervalMin: 1, minWithdraw: 50, referBonus: 5
         };
 
-        let userState = { balance: 0.00, tasksDoneToday: 0, redeemClaimed: false };
+        let userState = { balance: 0.00, tasksDoneToday: 0, redeemClaimed: false, referral_count: 0 };
         let currentAnswer = 0;
         let adCountdownTimer = null;
         let autoAdTimer = null;
@@ -405,25 +477,29 @@
             // Realtime Firebase Config Update
             db.ref('app_config').on('value', (snap) => {
                 if (snap.exists()) {
-                    config = snap.val();
+                    config = Object.assign({}, config, snap.val());
                     updateUI();
                     setupAutoAdTimer();
                 }
             });
 
             // Realtime User Data Sync
-            db.ref('users/' + userId).on('value', (snap) => {
+            db.ref('users/' + chat_id).on('value', (snap) => {
                 if (snap.exists()) {
                     userState = snap.val();
                     updateUI();
                 } else {
-                    db.ref('users/' + userId).set(userState);
+                    // Create New User & Process Referral Reward if invited
+                    db.ref('users/' + chat_id).set(userState);
+                    if (referrer_id && referrer_id !== String(chat_id)) {
+                        processReferralReward(referrer_id);
+                    }
                 }
             });
 
             // Realtime Withdraw History Sync for Current User
-            db.ref('withdrawals').orderByChild('userId').equalTo(userId).on('value', (snap) => {
-                const historyList = document.getElementById('withdrawHistoryList');
+            db.ref('withdrawals').orderByChild('userId').equalTo(chat_id).on('value', (snap) => {
+                 historyList = document.getElementById('withdrawHistoryList');
                 historyList.innerHTML = '';
 
                 if (snap.exists()) {
@@ -431,7 +507,7 @@
                     snap.forEach(child => {
                         items.push({ id: child.key, ...child.val() });
                     });
-                    items.reverse(); // Newest first
+                    items.reverse();
 
                     items.forEach(item => {
                         let badgeClass = 'badge-pending';
@@ -448,203 +524,4 @@
                         historyList.innerHTML += `
                             <div class="history-item">
                                 <div>
-                                    <strong>৳${item.amount}</strong> (${item.method.toUpperCase()})<br>
-                                    <small style="color:#666">${item.account}</small>
-                                </div>
-                                <span class="badge ${badgeClass}">${statusText}</span>
-                            </div>
-                        `;
-                    });
-                } else {
-                    historyList.innerHTML = `<p style="text-align:center; font-size:12px; color:#666;">কোনো রিকোয়েস্ট পাওয়া যায়নি</p>`;
-                }
-            });
-
-            // Realtime Online User Count System
-            db.ref('active_users/' + userId).set(Date.now());
-            db.ref('active_users/' + userId).onDisconnect().remove();
-
-            if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.expand(); }
-
-            document.getElementById('tgModal').style.display = 'flex';
-            document.getElementById('refLinkTxt').innerText = `https://t.me/Fastpey_bot?start=${userId}`;
-
-            generateMath();
-        }
-
-        function saveUserData() {
-            db.ref('users/' + userId).update(userState);
-        }
-
-        function updateUI() {
-            document.getElementById('balance').innerText = userState.balance.toFixed(2);
-            document.getElementById('minWithdrawTxt').innerText = config.minWithdraw;
-            document.getElementById('adRewardTxt').innerText = config.adReward || 0.02;
-            document.getElementById('taskTotal').innerText = config.taskLimit;
-            document.getElementById('taskLeft').innerText = config.taskLimit - userState.tasksDoneToday;
-
-            if (userState.tasksDoneToday >= config.taskLimit) {
-                document.getElementById('submitMathBtn').innerText = "অ্যাড দেখে লক আনলক করুন";
-            } else {
-                document.getElementById('submitMathBtn').innerText = "জমা দিন";
-            }
-        }
-
-        function openSupportLink(e) {
-            e.preventDefault();
-            if (config.tgLink) { window.open(config.tgLink, '_blank'); }
-            toggleMenu();
-        }
-
-        function openTelegramChannel(e) {
-            e.preventDefault();
-            if (config.tgLink) { window.open(config.tgLink, '_blank'); }
-        }
-
-        function setupAutoAdTimer() {
-            if (autoAdTimer) clearInterval(autoAdTimer);
-            if (config.autoAdIntervalMin && config.autoAdIntervalMin > 0) {
-                let intervalMs = config.autoAdIntervalMin * 60 * 1000;
-                autoAdTimer = setInterval(() => {
-                    triggerAdWindow(false);
-                }, intervalMs);
-            }
-        }
-
-        function toggleMenu() { document.getElementById('dropdownMenu').classList.toggle('active'); }
-
-        function switchTab(tabId, el) {
-            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-            document.getElementById(tabId).classList.add('active');
-            el.classList.add('active');
-        }
-
-        function closeTgModal() {
-            document.getElementById('tgModal').style.display = 'none';
-            if (!userState.redeemClaimed) { document.getElementById('redeemModal').style.display = 'flex'; }
-        }
-
-        function closeRedeemModal() { document.getElementById('redeemModal').style.display = 'none'; }
-
-        function applyRedeem() {
-            const input = document.getElementById('redeemInput').value.trim();
-            if (input === config.redeemCode) {
-                userState.balance += parseFloat(config.redeemReward);
-                userState.redeemClaimed = true;
-                saveUserData();
-                alert(`অভিনন্দন! আপনি ৳${config.redeemReward} বোনাস পেয়েছেন!`);
-                closeRedeemModal();
-            } else { alert("ভুল রিডিম কোড!"); }
-        }
-
-        function generateMath() {
-            const num1 = Math.floor(Math.random() * 20) + 1;
-            const num2 = Math.floor(Math.random() * 20) + 1;
-            const isAdd = Math.random() > 0.5;
-
-            if (isAdd) {
-                currentAnswer = num1 + num2;
-                document.getElementById('math-problem').innerText = `${num1} + ${num2} = ?`;
-            } else {
-                const max = Math.max(num1, num2);
-                const min = Math.min(num1, num2);
-                currentAnswer = max - min;
-                document.getElementById('math-problem').innerText = `${max} - ${min} = ?`;
-            }
-        }
-
-        function checkMath() {
-            if (userState.tasksDoneToday >= config.taskLimit) {
-                triggerAdWindow(true);
-                return;
-            }
-
-            const ans = parseInt(document.getElementById('math-answer').value);
-            if (ans === currentAnswer) {
-                userState.balance += parseFloat(config.mathReward);
-                userState.tasksDoneToday++;
-                saveUserData();
-                alert(`সঠিক উত্তর! আপনি পেয়েছেন ৳${config.mathReward}`);
-                document.getElementById('math-answer').value = '';
-                generateMath();
-            } else { alert("ভুল উত্তর, আবার চেষ্টা করুন!"); }
-        }
-
-        function triggerAdWindow(isUnlockTask) {
-            const overlay = document.getElementById('adOverlay');
-            const iframe = document.getElementById('adIframe');
-            const timerTxt = document.getElementById('adTimer');
-            const closeBtn = document.getElementById('adCloseBtn');
-
-            iframe.src = config.adLink;
-            overlay.style.display = 'block';
-            closeBtn.style.display = 'none';
-
-            let timeLeft = config.adTimerSec;
-            timerTxt.innerText = timeLeft;
-
-            adCountdownTimer = setInterval(() => {
-                timeLeft--;
-                timerTxt.innerText = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(adCountdownTimer);
-                    closeBtn.style.display = 'inline-block';
-                    if (isUnlockTask) closeBtn.setAttribute('data-unlock', 'true');
-                    else closeBtn.removeAttribute('data-unlock');
-                }
-            }, 1000);
-        }
-
-        function finishAdTask() {
-            const overlay = document.getElementById('adOverlay');
-            const closeBtn = document.getElementById('adCloseBtn');
-            overlay.style.display = 'none';
-            document.getElementById('adIframe').src = '';
-
-            if (closeBtn.getAttribute('data-unlock') === 'true') {
-                userState.tasksDoneToday = 0;
-                saveUserData();
-                alert("আপনার অংক করার টাস্ক আনলক করা হয়েছে!");
-            } else {
-                userState.balance += parseFloat(config.adReward || 0.02);
-                saveUserData();
-                alert(`বিজ্ঞাপন সম্পন্ন হয়েছে! ৳${config.adReward || 0.02} বোনাস যুক্ত হয়েছে।`);
-            }
-        }
-
-        function copyRefLink() {
-            const refLink = document.getElementById('refLinkTxt').innerText;
-            navigator.clipboard.writeText(refLink);
-            alert("রেফার লিংক কপি করা হয়েছে!");
-        }
-
-        function handleWithdraw() {
-            const acc = document.getElementById('accountNo').value.trim();
-            const amt = parseFloat(document.getElementById('withdrawAmt').value);
-
-            if (!acc || !amt) { alert("সব ফিল্ড পূরণ করুন!"); return; }
-            if (amt < config.minWithdraw) { alert(`সর্বনিম্ন উইথড্র ৳${config.minWithdraw}`); return; }
-            if (amt > userState.balance) { alert("পর্যাপ্ত ব্যালেন্স নেই!"); return; }
-
-            userState.balance -= amt;
-            saveUserData();
-
-            db.ref('withdrawals').push({
-                userId: userId,
-                account: acc,
-                amount: amt,
-                method: document.getElementById('paymentMethod').value,
-                status: 'pending',
-                timestamp: Date.now()
-            });
-
-            alert("উইথড্র রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে! স্ট্যাটাস দেখার জন্য নিচে রিকোয়েস্ট হিস্ট্রি অপশনটি দেখুন।");
-            document.getElementById('accountNo').value = '';
-            document.getElementById('withdrawAmt').value = '';
-        }
-
-        window.onload = initApp;
-    </script>
-</body>
-</html>
+   
